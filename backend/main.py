@@ -237,13 +237,14 @@ ANSWER: Based on the data, [explanation]"""
 
         r = client.chat.completions.create(
             model="openai/gpt-oss-20b",
-            max_tokens=1000,
+            max_completion_tokens=1500,
+            extra_body={"reasoning_effort": "low"},
             messages=[{"role": "system", "content": SYSTEM},
                     {"role": "user", "content": req.question}])
-        full = r.choices[0].message.content.strip()
+        full = (r.choices[0].message.content or "").strip()
 
         if "This system is designed" in full:
-            return {"answer": full, "data": [], "sql": ""}
+            return {"answer": full or "Unable to generate a response. Please try rephrasing your question.", "data": [], "sql": ""}
 
         if "SQL:" in full:
             sql = full.split("SQL:")[1].split("ANSWER:")[0].strip()
@@ -268,11 +269,15 @@ ANSWER: Based on the data, [explanation]"""
                 
                 r2 = client.chat.completions.create(
                     model="openai/gpt-oss-20b",
-                    max_tokens=200,
+                    max_completion_tokens=600,
+                    extra_body={"reasoning_effort": "low"},
                     messages=[{"role": "system", "content": sys2},
                             {"role": "user", "content": prompt2}])
                 
-                final_ans = r2.choices[0].message.content.strip()
+                final_ans = (r2.choices[0].message.content or "").strip()
+                if not final_ans:
+                    summary_fields = ", ".join(f"{k}: {v}" for k, v in list(data[0].items())[:6])
+                    final_ans = f"Found {len(data)} record(s). Top result: {summary_fields}."
                 
                 highlight = []
                 for row in data:
@@ -289,7 +294,7 @@ ANSWER: Based on the data, [explanation]"""
             except Exception as e:
                 return {"answer": "Error executing SQL query.", "data": [], "sql": sql, "error": str(e)}
 
-        return {"answer": full, "data": [], "sql": ""}
+        return {"answer": full or "Unable to generate a response. Please try rephrasing your question.", "data": [], "sql": ""}
     except Exception as e:
         import traceback
         err_msg = traceback.format_exc()
