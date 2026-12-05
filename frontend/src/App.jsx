@@ -287,45 +287,42 @@ export default function App() {
     return group
   }, [highlightNodes, showGranular])
 
+  const isLinkHighlighted = useCallback(
+    link =>
+      highlightNodes.has(getLinkNodeId(link.source)) ||
+      highlightNodes.has(getLinkNodeId(link.target)),
+    [highlightNodes]
+  )
+
   const linkDirectionalParticles = useCallback(link => {
-    const isFaded =
-      highlightNodes.size > 0 &&
-      !highlightNodes.has(getLinkNodeId(link.source)) &&
-      !highlightNodes.has(getLinkNodeId(link.target))
+    const isFaded = highlightNodes.size > 0 && !isLinkHighlighted(link)
     return isFaded || !showGranular ? 0 : 2
-  }, [highlightNodes, showGranular])
+  }, [highlightNodes.size, isLinkHighlighted, showGranular])
 
   const linkDirectionalParticleWidth = useCallback(link => {
-    if (
-      highlightNodes.size > 0 &&
-      (highlightNodes.has(getLinkNodeId(link.source)) || highlightNodes.has(getLinkNodeId(link.target)))
-    ) {
+    if (highlightNodes.size > 0 && isLinkHighlighted(link)) {
       return 2
     }
     return 1.2
-  }, [highlightNodes])
+  }, [highlightNodes.size, isLinkHighlighted])
 
   const linkDirectionalParticleColor = useCallback(() => "#0284c7", [])
 
   const linkWidth = useCallback(link => {
     if (highlightNodes.size > 0) {
-      return highlightNodes.has(getLinkNodeId(link.source)) ||
-        highlightNodes.has(getLinkNodeId(link.target))
-        ? 1.5
-        : 0.2
+      return isLinkHighlighted(link) ? 1.6 : 0.2
     }
-    return 0.5
-  }, [highlightNodes])
+    return 0.8
+  }, [highlightNodes.size, isLinkHighlighted])
 
   const linkColor = useCallback(link => {
     if (highlightNodes.size > 0) {
-      return highlightNodes.has(getLinkNodeId(link.source)) ||
-        highlightNodes.has(getLinkNodeId(link.target))
-        ? "rgba(15, 23, 42, 0.4)"
-        : "rgba(15, 23, 42, 0.05)"
+      return isLinkHighlighted(link)
+        ? "rgba(15, 23, 42, 0.7)"
+        : "rgba(15, 23, 42, 0.06)"
     }
-    return "rgba(100, 116, 139, 0.25)"
-  }, [highlightNodes])
+    return "rgba(71, 85, 105, 0.45)"
+  }, [highlightNodes.size, isLinkHighlighted])
 
   const handleNodeClick = useCallback(n => {
     setHighlightNodes(new Set([n.id]))
